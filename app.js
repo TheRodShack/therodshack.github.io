@@ -1,8 +1,8 @@
 /* ===== EDIT THESE THREE LINES ===== */
 const CONFIG = {
-  EMAIL: "hello@therodshack.com",   // where requests land if no form service is set
+  EMAIL: "therodshackteam@gmail.com",   // where requests land if no form service is set
   FORM_ENDPOINT: "",                // optional: a Formspree URL, e.g. https://formspree.io/f/abcdxyz
-  SHEET_CSV: ""                     // Google Sheet "Publish to web" CSV link (see README notes)
+  SHEET_CSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-dYjBb1cArWvWA2FlPKNeZsDjI5ad_WcQqkDpRw-tZBSe_ufdoi2WFsqRnwkD1qqVt4lTjNrpPJOf/pub?gid=0&single=true&output=csv"                     // Google Sheet "Publish to web" CSV link (see README notes)
 };
 
 /* send a form: uses the form service if set, otherwise opens an email */
