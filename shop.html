@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ready-made rods | The Rod Shack</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="sky small">
+  <nav><div class="wrap">
+    <b><img src="logo.png" alt="">The Rod Shack</b>
+    <ul><li><a href="index.html#process">How it's made</a></li><li><a href="shop.html">Ready-made rods</a></li><li><a href="index.html#quote">Get a quote</a></li></ul>
+  </div></nav>
+  <div class="wrap hero"><div>
+    <h1>Ready-made rods.</h1>
+    <p>Built, finished and waiting. Each one is a one-off, so when it's gone, it's gone.</p>
+  </div></div>
+  <div class="waves" aria-hidden="true">
+    <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="b" d="M0 40Q180 0 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
+    <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="f" d="M0 40Q180 80 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
+  </div>
+</header>
+
+<main class="water">
+  <section style="min-height:70vh"><div class="wrap">
+    <div class="note" id="status" role="status">Pulling rods up...</div>
+    <div class="rods" id="rods"></div>
+  </div></section>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dt">Reserve this rod</h3>
+  <p id="dp" style="margin-bottom:16px;color:#cfeee9;font-size:1rem">Send your details and we'll reach out to arrange payment and shipping. Nothing is charged yet.</p>
+  <form id="rf">
+    <label>Your name<input name="name" required autocomplete="name"></label>
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+    <label>Shipping address or pickup<textarea name="address" required style="min-height:80px" autocomplete="street-address"></textarea></label>
+    <div style="display:flex;gap:10px"><button class="btn" type="submit">Send</button><button class="btn ghost" type="button" id="cx" style="color:var(--foam)">Cancel</button></div>
+    <div class="note" id="rn" role="status"></div>
+  </form>
+</dialog>
+
+<footer><div class="wrap">
+  <img src="logo.png" alt="The Rod Shack">
+  <span>&copy; <span id="y"></span> The Rod Shack. Handcrafted fishing rods.</span>
+</div></footer>
+
+<script src="app.js"></script>
+<script>
+/* Sample rods, shown only until CONFIG.SHEET_CSV is set in app.js */
+const DEMO = [
+  {name:"The Lakeside 7'0\"",price:"340",status:"available",length:"7'0\"",power:"Medium",action:"Fast",description:"Split-grip cork, walnut reel seat, deep blue wraps. A bass rod for working shorelines.",photo:"",link:""},
+  {name:"Creek Walker 6'6\"",price:"295",status:"available",length:"6'6\"",power:"Light",action:"Moderate",description:"Light and quick for small streams and trout. Green wraps with gold trim.",photo:"",link:""},
+  {name:"The First Fish",price:"210",status:"sold",length:"6'0\"",power:"Ultra-light",action:"Moderate",description:"The first rod off the bench.",photo:"",link:""}
+];
+
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function parseCSV(s){const o=[];let r=[],c="",q=false;
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(q){if(ch=='"'){if(s[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch=='"')q=true;else if(ch==","){r.push(c);c=""}
+    else if(ch=="\n"){r.push(c);o.push(r);r=[];c=""}else if(ch!="\r")c+=ch}
+  if(c||r.length){r.push(c);o.push(r)}return o}
+
+/* Accepts a normal image URL or a Google Drive share link */
+function photoURL(u){
+  u=(u||"").trim(); if(!u) return "";
+  const m=u.match(/drive\.google\.com\/file\/d\/([^/?]+)/)||u.match(/drive\.google\.com\/.*[?&]id=([^&]+)/);
+  return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:u;
+}
+const money = p => { p=(p||"").trim(); return !p?"":(/^[$£€]/.test(p)?p:"$"+p); };
+
+async function loadRods(){
+  if(!CONFIG.SHEET_CSV) return DEMO;
+  const rows=parseCSV(await (await fetch(CONFIG.SHEET_CSV)).text());
+  const h=rows.shift().map(x=>x.trim().toLowerCase());
+  return rows.filter(r=>r.some(c=>c.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||"").trim()])));
+}
+
+let current=null;
+function render(list){
+  const rank=r=>/sold/i.test(r.status)?2:/pending|hold|reserved/i.test(r.status)?1:0;
+  list.sort((a,b)=>rank(a)-rank(b));
+  document.getElementById("rods").innerHTML=list.map((r,i)=>{
+    const k=rank(r), gone=k>0, lbl=k==2?"Sold":"On hold", img=photoURL(r.photo);
+    const specs=[r.length,r.power,r.action].filter(Boolean).join(" · ");
+    return `<article class="rod ${gone?"gone":""}">
+      <div class="ph" data-s="${lbl}">${img?`<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">`:"Photo coming soon"}</div>
+      <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specs)}</div><div class="ds">${esc(r.description)}</div>
+      <div class="pr"><span>${esc(money(r.price))}</span>
+      ${r.link?`<a class="btn" href="${esc(r.link)}" ${gone?'tabindex="-1"':""}>Buy now</a>`:`<button class="btn" data-i="${i}" ${gone?"disabled":""}>Reserve</button>`}
+      </div></div></article>`}).join("");
+  document.getElementById("status").textContent=list.length?"":"Nothing on the rack right now. Check back soon, or get a custom quote.";
+  document.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{
+    current=list[b.dataset.i];
+    document.getElementById("dt").textContent="Reserve: "+current.name;
+    document.getElementById("rn").textContent="";
+    document.getElementById("dlg").showModal();
+  });
+}
+
+loadRods().then(render).catch(()=>{
+  document.getElementById("status").textContent="Couldn't load the rods. Please refresh, or email us.";
+});
+
+document.getElementById("cx").onclick=()=>document.getElementById("dlg").close();
+document.getElementById("rf").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const ok=await send("Rod reservation: "+current.name,{rod:current.name,price:current.price,...f});
+  document.getElementById("rn").textContent=ok
+    ? "Got it. We'll reach out soon to sort out payment and shipping."
+    : "Opening your email app. If nothing happens, write to "+CONFIG.EMAIL+".";
+  if(ok) e.target.reset();
+});
+</script>
+</body>
+</html>
