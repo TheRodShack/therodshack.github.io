@@ -27,7 +27,7 @@ async function send(subject, fields) {
   const y = document.getElementById("y"); if (y) y.textContent = new Date().getFullYear();
   if (document.body.dataset.page !== "home") return;
 
-  const fish = '<svg viewBox="0 0 60 24"><path d="M2 12C14 0 32 0 46 12 32 24 14 24 2 12zM44 12l14-9v18z"/></svg>';
+  const fish = '<svg viewBox="0 0 60 24"><path d="M58 12C46 0 28 0 14 12 28 24 46 24 58 12zM16 12l-14-9v18z"/></svg>';
   let fx = "";
   for (let i = 0; i < 16; i++)
     fx += `<span class="bub" style="--x:${(i * 6.4 + (i % 3) * 3) % 98}%;--s:${6 + (i * 7) % 14}px;--t:${9 + (i * 5) % 9}s;--d:-${(i * 3) % 14}s"></span>`;
