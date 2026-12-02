@@ -24,6 +24,9 @@ async function send(subject, fields) {
 
 /* underwater layer + the line and hook (you are the hook) */
 (function () {
+  const y = document.getElementById("y"); if (y) y.textContent = new Date().getFullYear();
+  if (document.body.dataset.page !== "home") return;
+
   const fish = '<svg viewBox="0 0 60 24"><path d="M2 12C14 0 32 0 46 12 32 24 14 24 2 12zM44 12l14-9v18z"/></svg>';
   let fx = "";
   for (let i = 0; i < 16; i++)
@@ -58,5 +61,4 @@ async function send(subject, fields) {
   addEventListener("resize", tick);
   addEventListener("load", tick);
   tick();
-  const y = document.getElementById("y"); if (y) y.textContent = new Date().getFullYear();
 })();
