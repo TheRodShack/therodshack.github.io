@@ -9,13 +9,77 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=Young+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+/* ---- Shop page: listings hung from rods ---- */
+.water { position: relative; overflow: hidden; }
+
+/* Room above the first row for the rods and hooks */
+.rods {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 96px 32px;
+  padding: 170px 0 48px;
+}
+
+/* The rods and lines are drawn here by app code below */
+#lines {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+#lines .rod-body { fill: #9a6b43; }
+#lines .rod-line { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.25; }
+
+/* Each listing hangs from its hook and sways slightly */
+.rod {
+  position: relative;
+  overflow: visible;
+  transform-origin: 50% -27px; /* the hook's eye, so the line stays put */
+  animation: sway 6s ease-in-out infinite;
+  animation-delay: calc(var(--d, 0) * -1s);
+}
+.rod .ph { overflow: hidden; }
+.rod .hook {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  width: 30px;
+  height: 56px;
+  margin-left: -15px;
+  pointer-events: none;
+  z-index: 2;
+}
+.rod .hook * { fill: none; stroke: #dfe8eb; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rod .hook .ring { stroke: #aebcc1; stroke-width: 2; }
+
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50%      { transform: rotate(1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rod { animation: none; }
+}
+
+/* Reserve dialog */
+#dp { margin-bottom: 16px; color: #cfeee9; font-size: 1rem; }
+#rf textarea { min-height: 80px; }
+#rf .actions { display: flex; gap: 10px; }
+#cx { color: var(--foam); }
+</style>
 </head>
-<body>
+<body class="shop" data-page="shop">
 
 <header class="sky small">
   <nav><div class="wrap">
     <b><img src="logo.png" alt="">The Rod Shack</b>
-    <ul><li><a href="index.html#process">How it's made</a></li><li><a href="shop.html">Ready-made rods</a></li><li><a href="index.html#quote">Get a quote</a></li></ul>
+    <ul>
+      <li><a href="index.html#process">How it's made</a></li>
+      <li><a href="shop.html">Ready-made rods</a></li>
+      <li><a href="index.html#quote">Get a quote</a></li>
+    </ul>
   </div></nav>
   <div class="wrap hero"><div>
     <h1>Ready-made rods.</h1>
@@ -28,6 +92,7 @@
 </header>
 
 <main class="water">
+  <svg id="lines" aria-hidden="true"></svg>
   <section style="min-height:70vh"><div class="wrap">
     <div class="note" id="status" role="status">Pulling rods up...</div>
     <div class="rods" id="rods"></div>
@@ -36,13 +101,16 @@
 
 <dialog id="dlg">
   <h3 id="dt">Reserve this rod</h3>
-  <p id="dp" style="margin-bottom:16px;color:#cfeee9;font-size:1rem">Send your details and we'll reach out to arrange payment and shipping. Nothing is charged yet.</p>
+  <p id="dp">Send your details and we'll reach out to arrange payment and shipping. Nothing is charged yet.</p>
   <form id="rf">
     <label>Your name<input name="name" required autocomplete="name"></label>
     <label>Email<input name="email" type="email" required autocomplete="email"></label>
     <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
-    <label>Shipping address or pickup<textarea name="address" required style="min-height:80px" autocomplete="street-address"></textarea></label>
-    <div style="display:flex;gap:10px"><button class="btn" type="submit">Send</button><button class="btn ghost" type="button" id="cx" style="color:var(--foam)">Cancel</button></div>
+    <label>Shipping address or pickup<textarea name="address" required autocomplete="street-address"></textarea></label>
+    <div class="actions">
+      <button class="btn" type="submit">Send</button>
+      <button class="btn ghost" type="button" id="cx">Cancel</button>
+    </div>
     <div class="note" id="rn" role="status"></div>
   </form>
 </dialog>
@@ -54,72 +122,141 @@
 
 <script src="app.js"></script>
 <script>
-/* Sample rods, shown only until CONFIG.SHEET_CSV is set in app.js */
-const DEMO = [
-  {name:"The Lakeside 7'0\"",price:"340",status:"available",length:"7'0\"",power:"Medium",action:"Fast",description:"Split-grip cork, walnut reel seat, deep blue wraps. A bass rod for working shorelines.",photo:"",link:""},
-  {name:"Creek Walker 6'6\"",price:"295",status:"available",length:"6'6\"",power:"Light",action:"Moderate",description:"Light and quick for small streams and trout. Green wraps with gold trim.",photo:"",link:""},
-  {name:"The First Fish",price:"210",status:"sold",length:"6'0\"",power:"Ultra-light",action:"Moderate",description:"The first rod off the bench.",photo:"",link:""}
-];
-
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function parseCSV(s){const o=[];let r=[],c="",q=false;
-  for(let i=0;i<s.length;i++){const ch=s[i];
-    if(q){if(ch=='"'){if(s[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
-    else if(ch=='"')q=true;else if(ch==","){r.push(c);c=""}
-    else if(ch=="\n"){r.push(c);o.push(r);r=[];c=""}else if(ch!="\r")c+=ch}
-  if(c||r.length){r.push(c);o.push(r)}return o}
+function parseCSV(s) {
+  const o = []; let r = [], c = "", q = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { if (ch == '"') { if (s[i+1] == '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch == '"') q = true;
+    else if (ch == ",") { r.push(c); c = ""; }
+    else if (ch == "\n") { r.push(c); o.push(r); r = []; c = ""; }
+    else if (ch != "\r") c += ch;
+  }
+  if (c || r.length) { r.push(c); o.push(r); }
+  return o;
+}
 
 /* Accepts a normal image URL or a Google Drive share link */
-function photoURL(u){
-  u=(u||"").trim(); if(!u) return "";
-  const m=u.match(/drive\.google\.com\/file\/d\/([^/?]+)/)||u.match(/drive\.google\.com\/.*[?&]id=([^&]+)/);
-  return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:u;
+function photoURL(u) {
+  u = (u || "").trim(); if (!u) return "";
+  const m = u.match(/drive\.google\.com\/file\/d\/([^/?]+)/) || u.match(/drive\.google\.com\/.*[?&]id=([^&]+)/);
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : u;
 }
-const money = p => { p=(p||"").trim(); return !p?"":(/^[$£€]/.test(p)?p:"$"+p); };
+const money = p => { p = (p || "").trim(); return !p ? "" : (/^[$£€]/.test(p) ? p : "$" + p); };
 
-async function loadRods(){
-  if(!CONFIG.SHEET_CSV) return DEMO;
-  const rows=parseCSV(await (await fetch(CONFIG.SHEET_CSV)).text());
-  const h=rows.shift().map(x=>x.trim().toLowerCase());
-  return rows.filter(r=>r.some(c=>c.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||"").trim()])));
+async function loadRods() {
+  const res = await fetch(CONFIG.SHEET_CSV);
+  if (!res.ok) throw new Error("Sheet request failed");
+  const rows = parseCSV(await res.text());
+  const h = rows.shift().map(x => x.trim().toLowerCase());
+  return rows.filter(r => r.some(c => c.trim()))
+             .map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] || "").trim()])));
 }
 
-let current=null;
-function render(list){
-  const rank=r=>/sold/i.test(r.status)?2:/pending|hold|reserved/i.test(r.status)?1:0;
-  list.sort((a,b)=>rank(a)-rank(b));
-  document.getElementById("rods").innerHTML=list.map((r,i)=>{
-    const k=rank(r), gone=k>0, lbl=k==2?"Sold":"On hold", img=photoURL(r.photo);
-    const specs=[r.length,r.power,r.action].filter(Boolean).join(" · ");
-    return `<article class="rod ${gone?"gone":""}">
-      <div class="ph" data-s="${lbl}">${img?`<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">`:"Photo coming soon"}</div>
+const HOOK = `<svg class="hook" viewBox="0 0 30 56" aria-hidden="true">
+  <circle class="ring" cx="10" cy="38" r="6"/>
+  <circle cx="15" cy="5" r="4"/>
+  <path d="M15 9V30C15 42 4 42 4 33L7 30"/>
+</svg>`;
+
+let current = null;
+function render(list) {
+  const rank = r => /sold/i.test(r.status) ? 2 : /pending|hold|reserved/i.test(r.status) ? 1 : 0;
+  list.sort((a, b) => rank(a) - rank(b));
+  document.getElementById("rods").innerHTML = list.map((r, i) => {
+    const k = rank(r), gone = k > 0, lbl = k == 2 ? "Sold" : "On hold", img = photoURL(r.photo);
+    const specs = [r.length, r.power, r.action].filter(Boolean).join(" · ");
+    return `<article class="rod ${gone ? "gone" : ""}" style="--d:${(i * 1.7) % 6}">
+      ${HOOK}
+      <div class="ph" data-s="${lbl}">${img ? `<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">` : "Photo coming soon"}</div>
       <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specs)}</div><div class="ds">${esc(r.description)}</div>
       <div class="pr"><span>${esc(money(r.price))}</span>
-      ${r.link?`<a class="btn" href="${esc(r.link)}" ${gone?'tabindex="-1"':""}>Buy now</a>`:`<button class="btn" data-i="${i}" ${gone?"disabled":""}>Reserve</button>`}
-      </div></div></article>`}).join("");
-  document.getElementById("status").textContent=list.length?"":"Nothing on the rack right now. Check back soon, or get a custom quote.";
-  document.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{
-    current=list[b.dataset.i];
-    document.getElementById("dt").textContent="Reserve: "+current.name;
-    document.getElementById("rn").textContent="";
+      ${r.link ? `<a class="btn" href="${esc(r.link)}" ${gone ? 'tabindex="-1"' : ""}>Buy now</a>` : `<button class="btn" data-i="${i}" ${gone ? "disabled" : ""}>Reserve</button>`}
+      </div></div></article>`;
+  }).join("");
+  document.getElementById("status").textContent = list.length ? "" : "Nothing on the rack right now. Check back soon, or get a custom quote.";
+  document.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
+    current = list[b.dataset.i];
+    document.getElementById("dt").textContent = "Reserve: " + current.name;
+    document.getElementById("rn").textContent = "";
     document.getElementById("dlg").showModal();
   });
+  drawLines();
 }
 
-loadRods().then(render).catch(()=>{
-  document.getElementById("status").textContent="Couldn't load the rods. Please refresh, or email us.";
+/* ---- Rods and lines ---- */
+const NS = "http://www.w3.org/2000/svg";
+
+/* A tapered rod along a gentle curve, thick at the off-screen handle, thin at the tip */
+function rodShape(bx, by, tx, ty) {
+  const cx = bx + (tx - bx) * .55, cy = by + (ty - by) * .35 - 14;
+  const pts = [], N = 22;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u*u*bx + 2*u*t*cx + t*t*tx, y = u*u*by + 2*u*t*cy + t*t*ty;
+    const dx = 2*u*(cx-bx) + 2*t*(tx-cx), dy = 2*u*(cy-by) + 2*t*(ty-cy), l = Math.hypot(dx, dy) || 1;
+    const w = (7 - 5.8 * t) / 2;
+    pts.push([x, y, -dy / l * w, dx / l * w]);
+  }
+  const a = pts.map(p => `${(p[0] + p[2]).toFixed(1)},${(p[1] + p[3]).toFixed(1)}`);
+  const b = pts.slice().reverse().map(p => `${(p[0] - p[2]).toFixed(1)},${(p[1] - p[3]).toFixed(1)}`);
+  return a.concat(b).join(" ");
+}
+
+function drawLines() {
+  const main = document.querySelector("main.water"), svg = document.getElementById("lines");
+  const grid = document.getElementById("rods"), cards = [...grid.querySelectorAll(".rod")];
+  svg.innerHTML = "";
+  if (!cards.length) return;
+
+  const mb = main.getBoundingClientRect(), gb = grid.getBoundingClientRect();
+  const W = mb.width, H = mb.height, ox = gb.left - mb.left, oy = gb.top - mb.top;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("width", W);
+  svg.setAttribute("height", H);
+
+  const rowTops = [...new Set(cards.map(c => c.offsetTop))].sort((a, b) => a - b);
+  let rods = "", lines = "";
+
+  cards.forEach((c, i) => {
+    const row = rowTops.indexOf(c.offsetTop);
+    const cx = ox + c.offsetLeft + c.offsetWidth / 2;       // hook eye, horizontal
+    const ey = oy + c.offsetTop - 31;                        // hook eye, top
+    // Line runs down the gutter beside the card, then swings in to the hook
+    const gx = Math.min(W - 8, Math.max(8, ox + c.offsetLeft - 16 + ((row % 3) - 1) * 7));
+    const ty = 20 + (i % 3) * 24;                            // rod tip height, staggered
+    const fromLeft = gx < W / 2;
+    const bx = fromLeft ? -40 : W + 40, by = ty - 50 - (i % 3) * 8;
+    const stop = Math.max(ty + 12, ey - 46);
+
+    rods += `<polygon class="rod-body" points="${rodShape(bx, by, gx, ty)}"/>`;
+    lines += `<path class="rod-line" d="M${gx} ${ty}V${stop}C${gx} ${ey - 20} ${cx} ${ey - 30} ${cx} ${ey}"/>`;
+  });
+
+  svg.innerHTML = lines + rods;
+}
+
+let raf;
+const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawLines); };
+window.addEventListener("resize", redraw);
+if (window.ResizeObserver) new ResizeObserver(redraw).observe(document.getElementById("rods"));
+
+loadRods().then(render).catch(() => {
+  document.getElementById("status").textContent = "Couldn't load the rods. Please refresh, or email us.";
 });
 
-document.getElementById("cx").onclick=()=>document.getElementById("dlg").close();
-document.getElementById("rf").addEventListener("submit",async e=>{
+/* ---- Reserve form ---- */
+document.getElementById("cx").onclick = () => document.getElementById("dlg").close();
+document.getElementById("rf").addEventListener("submit", async e => {
   e.preventDefault();
-  const f=Object.fromEntries(new FormData(e.target));
-  const ok=await send("Rod reservation: "+current.name,{rod:current.name,price:current.price,...f});
-  document.getElementById("rn").textContent=ok
+  const f = Object.fromEntries(new FormData(e.target));
+  const ok = await send("Rod reservation: " + current.name, { rod: current.name, price: current.price, ...f });
+  document.getElementById("rn").textContent = ok
     ? "Got it. We'll reach out soon to sort out payment and shipping."
-    : "Opening your email app. If nothing happens, write to "+CONFIG.EMAIL+".";
-  if(ok) e.target.reset();
+    : "Opening your email app. If nothing happens, write to " + CONFIG.EMAIL + ".";
+  if (ok) e.target.reset();
 });
 </script>
 </body>
