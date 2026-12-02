@@ -10,47 +10,37 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=Young+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-/* ---- Shop page: above the water, rods hang their listings in daylight ---- */
+/* ---- Shop page: two rods up top (off screen) lower the listings into the water ---- */
 
-/* No depth meter, fish or bubbles, and no left gutter, on this page */
+/* No depth meter on this page, and no left gutter for it */
 #cast, #fx { display: none !important; }
 body.shop .wrap { padding-left: 28px; }
 
-/* Header: no waves, flows straight into the daylight area */
-body.shop .sky { padding-bottom: 40px; }
-body.shop .waves { display: none; }
+.water { position: relative; overflow: hidden; }
 
-.shopbg {
-  position: relative;
-  overflow: hidden;
-  padding-bottom: 30px;
-  background: linear-gradient(#f4fbf8 0, #dcf0f2 600px, #c4e3e8 100%);
-  color: var(--espresso);
-}
-.shopbg .wrap { position: relative; z-index: 2; }
-.shopbg section { position: relative; padding: 40px 0; }
-.shopbg .note { color: var(--bark); }
-
-/* Room above the first row for the rods and hooks */
+/* Two columns. Each column is one fishing line with cards hooked down it */
 .rods {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 96px 32px;
-  padding: 170px 0 48px;
-  margin-top: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 96px 40px;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 90px 0 48px;
+}
+@media (max-width: 560px) {
+  .rods { grid-template-columns: 1fr; max-width: 360px; }
 }
 
-/* The rods and lines are drawn here by the script below */
+/* The fishing lines are drawn here by the script below, behind the cards */
 #lines {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
 }
-#lines .rod-body { fill: #8a5a33; }
-#lines .rod-line { fill: none; stroke: rgba(43, 31, 24, .55); stroke-width: 1.25; }
+#lines .rod-line { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; }
 
 /* Each listing hangs from its hook and sways slightly */
 .rod {
@@ -60,7 +50,7 @@ body.shop .waves { display: none; }
   animation: sway 6s ease-in-out infinite;
   animation-delay: calc(var(--d, 0) * -1s);
 }
-.rod::before { display: none; } /* old short line, replaced by the hook */
+.rod::before { display: none; } /* old short line, replaced by the real one */
 .rod .ph { overflow: hidden; }
 .rod .hook {
   position: absolute;
@@ -72,8 +62,11 @@ body.shop .waves { display: none; }
   pointer-events: none;
   z-index: 2;
 }
-.rod .hook * { fill: none; stroke: #52413a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.rod .hook .ring { stroke: #8d7556; stroke-width: 2; }
+.rod .hook * { fill: none; stroke: #dfe8eb; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rod .hook .ring { stroke: #aebcc1; stroke-width: 2; }
+
+/* Price in the same gold as the buttons */
+.rod .pr span { color: var(--brass); }
 
 @keyframes sway {
   0%, 100% { transform: rotate(-1.2deg); }
@@ -105,9 +98,13 @@ body.shop .waves { display: none; }
     <h1>Ready-made rods.</h1>
     <p>Built, finished and waiting. Each one is a one-off, so when it's gone, it's gone.</p>
   </div></div>
+  <div class="waves" aria-hidden="true">
+    <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="b" d="M0 40Q180 0 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
+    <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="f" d="M0 40Q180 80 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
+  </div>
 </header>
 
-<main class="shopbg">
+<main class="water">
   <svg id="lines" aria-hidden="true"></svg>
   <section style="min-height:70vh"><div class="wrap">
     <div class="note" id="status" role="status">Pulling rods up...</div>
@@ -202,26 +199,12 @@ function render(list) {
   drawLines();
 }
 
-/* ---- Rods and lines ---- */
-
-/* A tapered rod along a gentle curve, thick at the off-screen handle, thin at the tip */
-function rodShape(bx, by, tx, ty) {
-  const cx = bx + (tx - bx) * .55, cy = by + (ty - by) * .35 - 14;
-  const pts = [], N = 22;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, u = 1 - t;
-    const x = u*u*bx + 2*u*t*cx + t*t*tx, y = u*u*by + 2*u*t*cy + t*t*ty;
-    const dx = 2*u*(cx-bx) + 2*t*(tx-cx), dy = 2*u*(cy-by) + 2*t*(ty-cy), l = Math.hypot(dx, dy) || 1;
-    const w = (7 - 5.8 * t) / 2;
-    pts.push([x, y, -dy / l * w, dx / l * w]);
-  }
-  const a = pts.map(p => `${(p[0] + p[2]).toFixed(1)},${(p[1] + p[3]).toFixed(1)}`);
-  const b = pts.slice().reverse().map(p => `${(p[0] - p[2]).toFixed(1)},${(p[1] - p[3]).toFixed(1)}`);
-  return a.concat(b).join(" ");
-}
-
+/* ---- Fishing lines ----
+   One straight line per card, from the top of the water down to that card's hook.
+   The SVG sits behind the cards, so a line for a lower card runs down behind the
+   cards above it and only shows in the gap just above its own hook. */
 function drawLines() {
-  const main = document.querySelector("main.shopbg"), svg = document.getElementById("lines");
+  const main = document.querySelector("main.water"), svg = document.getElementById("lines");
   const grid = document.getElementById("rods"), cards = [...grid.querySelectorAll(".rod")];
   svg.innerHTML = "";
   if (!cards.length) return;
@@ -232,30 +215,17 @@ function drawLines() {
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
 
-  const rowTops = [...new Set(cards.map(c => c.offsetTop))].sort((a, b) => a - b);
-  let rods = "", lines = "";
-
-  cards.forEach((c, i) => {
-    const row = rowTops.indexOf(c.offsetTop);
-    const cx = ox + c.offsetLeft + c.offsetWidth / 2;       // hook eye, horizontal
-    const ey = oy + c.offsetTop - 31;                        // hook eye, top
-    // Line runs down the gutter beside the card, then swings in to the hook
-    const gx = Math.min(W - 8, Math.max(8, ox + c.offsetLeft - 16 + ((row % 3) - 1) * 7));
-    const ty = 20 + (i % 3) * 24;                            // rod tip height, staggered
-    const fromLeft = gx < W / 2;
-    const bx = fromLeft ? -40 : W + 40, by = ty - 50 - (i % 3) * 8;
-    const stop = Math.max(ty + 12, ey - 46);
-
-    rods += `<polygon class="rod-body" points="${rodShape(bx, by, gx, ty)}"/>`;
-    lines += `<path class="rod-line" d="M${gx} ${ty}V${stop}C${gx} ${ey - 20} ${cx} ${ey - 30} ${cx} ${ey}"/>`;
-  });
-
-  svg.innerHTML = lines + rods;
+  svg.innerHTML = cards.map(c => {
+    const x = (ox + c.offsetLeft + c.offsetWidth / 2).toFixed(1);  // hook eye, horizontal
+    const y = (oy + c.offsetTop - 31).toFixed(1);                  // hook eye, top
+    return `<path class="rod-line" d="M${x} 0V${y}"/>`;
+  }).join("");
 }
 
 let raf;
 const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawLines); };
 window.addEventListener("resize", redraw);
+window.addEventListener("load", redraw);
 if (window.ResizeObserver) new ResizeObserver(redraw).observe(document.getElementById("rods"));
 
 loadRods().then(render).catch(() => {
