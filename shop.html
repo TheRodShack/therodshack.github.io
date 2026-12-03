@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ready-made rods | The Rod Shack</title>
-<link rel="icon" href="logo.png">
+<link rel="icon" href="/fishlogo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=Young+Serif&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/style.css">
 <style>
 /* ---- Shop page: two rods reach in from off screen and lower the listings ---- */
 
@@ -47,19 +47,34 @@ body.shop .wrap { padding-left: 28px; }
 .rod::before { display: none; } /* old short line from style.css */
 .rod .ph { overflow: hidden; aspect-ratio: 3 / 4; }
 
-/* The hook sits BEHIND the card, so only its top pokes up above the edge,
-   like it's gone through the card. Its shank is at 92.9% of the image width,
-   so margin-left = -(0.929 * width) keeps the shank on the card's center line. */
-.rod .hook {
+/* The hook goes BEHIND the card (only the shank pokes up above the edge), then its
+   barb comes back out the FRONT through a little hole. Three pieces:
+   .hk.back  the whole hook, behind the card
+   .hole     the dark slit the hook comes out of
+   .hk.front just the barb end of the hook, cropped, in front of the card
+   Sizes: hook is 90px wide, its shank sits at 92.9% of that (83.6px), so the shank
+   lines up with the center of the card where the fishing line comes down. */
+.rod { --hw: 90px; --sx: 83.6px; --poke: 44px; }
+.rod .hk {
   position: absolute;
-  top: -40px;               /* how much of the hook pokes up (also POKE in the script) */
+  top: calc(var(--poke) * -1);       /* how much of the hook shows above the card (also POKE in the script) */
   left: 50%;
-  width: 90px;
-  margin-left: -83.6px;
+  width: var(--hw);
+  margin-left: calc(var(--sx) * -1);
   height: auto;
-  z-index: -1;
   pointer-events: none;
-  filter: brightness(1.7) drop-shadow(0 0 1.5px rgba(232, 250, 248, .55));
+}
+.rod .hk.back  { z-index: -1; filter: drop-shadow(0 0 1.2px rgba(232, 250, 248, .9)); }
+.rod .hk.front { z-index: 3;  filter: drop-shadow(0 0 1px rgba(232, 250, 248, .9)); clip-path: inset(39.2% 72% 19.7% 0); }
+.rod .hole {
+  position: absolute;
+  z-index: 2;
+  width: 16px; height: 8px;
+  left: calc(50% - var(--sx) + 6.9px - 8px);
+  top: calc(var(--poke) * -1 + 106.9px - 4px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, #000 25%, rgba(0, 0, 0, .6) 60%, transparent 72%);
+  pointer-events: none;
 }
 
 /* Price in the same gold as the buttons */
@@ -76,11 +91,11 @@ body.shop .wrap { padding-left: 28px; }
 
 <header class="sky small">
   <nav><div class="wrap">
-    <b><img src="logo.png" alt="">The Rod Shack</b>
+    <a class="brand" href="/home"><img src="/fishlogo.png" alt="">The Rod Shack</a>
     <ul>
-      <li><a href="index.html#process">How it's made</a></li>
-      <li><a href="shop.html">Ready-made rods</a></li>
-      <li><a href="index.html#quote">Get a quote</a></li>
+      <li><a href="/home#process">How it's made</a></li>
+      <li><a href="/shop">Ready-made rods</a></li>
+      <li><a href="/home#quote">Get a quote</a></li>
     </ul>
   </div></nav>
   <div class="wrap hero"><div>
@@ -118,11 +133,11 @@ body.shop .wrap { padding-left: 28px; }
 </dialog>
 
 <footer><div class="wrap">
-  <img src="logo.png" alt="The Rod Shack">
+  <img src="/logo.png" alt="The Rod Shack">
   <span>&copy; <span id="y"></span> The Rod Shack. Handcrafted fishing rods.</span>
 </div></footer>
 
-<script src="app.js"></script>
+<script src="/app.js"></script>
 <script>
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -165,7 +180,7 @@ function render(list) {
     const k = rank(r), gone = k > 0, lbl = k == 2 ? "Sold" : "On hold", img = photoURL(r.photo);
     const specs = [r.length, r.power, r.action].filter(Boolean).join(" · ");
     return `<article class="rod ${gone ? "gone" : ""}">
-      <img class="hook" src="hook-clean.png" alt="">
+      <img class="hk back" src="/hook-charcoal.png" alt=""><span class="hole"></span><img class="hk front" src="/hook-charcoal.png" alt="">
       <div class="ph" data-s="${lbl}">${img ? `<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">` : "Photo coming soon"}</div>
       <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specs)}</div><div class="ds">${esc(r.description)}</div>
       <div class="pr"><span>${esc(money(r.price))}</span>
@@ -189,7 +204,7 @@ function render(list) {
    the gap just above its own hook. */
 const ROD = { w: 1772, h: 1827, tipX: 1755, tipY: 12, angle: 30 };  // rod.png size + where its tip is
 const TIP_Y = 28;   // how far down from the top of the water the rod tips sit
-const POKE = 40;    // how far the hook pokes up above the card (matches .hook top in CSS)
+const POKE = 44;    // how far the hook shows above the card (matches --poke in the CSS)
 
 function rodImage(cx, W) {
   const fromLeft = cx <= W / 2;
@@ -202,7 +217,7 @@ function rodImage(cx, W) {
   const tr = fromLeft
     ? `rotate(${ROD.angle} ${cx.toFixed(1)} ${TIP_Y})`
     : `translate(${cx.toFixed(1)} ${TIP_Y}) rotate(${-ROD.angle}) scale(-1 1) translate(${(-cx).toFixed(1)} ${-TIP_Y})`;
-  return `<image href="rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
+  return `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
 }
 
 function drawLines() {
