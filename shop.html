@@ -73,17 +73,18 @@ body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of t
 .rod .hk.back  { z-index: -1; filter: drop-shadow(0 0 1.2px rgba(232, 250, 248, .9)); }
 .rod .hk.front {
   z-index: 3;
-  top: -62px;                        /* barb tip pokes up a little over the card's top edge */
-  margin-left: -37.6px;              /* sits just left of the shank (shank is at the card's center) */
+  width: 72px;                       /* slightly smaller than the back hook so the whole curve fits near the top */
+  top: -50.7px;                      /* barb tip pokes up a little over the card's top edge */
+  margin-left: -45px;
   filter: drop-shadow(0 0 1px rgba(232, 250, 248, .9));
-  clip-path: inset(39.2% 72% 25.1% 0);   /* keep only the barb end of the hook */
+  clip-path: inset(39.2% 43.3% 0 0); /* keep the barb, the left side and the bottom of the curve */
 }
-.rod .hole {
+.rod .hole {                         /* the hook's curve sinks into this at the bottom of the arc */
   position: absolute;
   z-index: 2;
-  width: 16px; height: 8px;
-  left: calc(50% - 34px - 8px);      /* 34px left of the card's center */
-  top: 33.7px;                       /* about 38px below the card's top edge */
+  width: 20px; height: 10px;
+  left: calc(50% - 4.1px - 10px);
+  top: 47px;
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 45%, #000 25%, rgba(0, 0, 0, .6) 60%, transparent 72%);
   pointer-events: none;
