@@ -235,6 +235,7 @@ function rodImage(cx, W, HH) {
   while (a < 46 && rodMath(a).drop / rodMath(a).reach * (room + 80) > avail) a += 0.5;
   const m = rodMath(a);
   const s = Math.max(0.12, (room + 80) / m.reach);       // big enough that the handle runs off screen
+  const leftDrop = fromLeft ? 40 : 0; // <-- Adjust this number (in pixels) to move the left rod down
   const tipY = Math.max(MIN_TIP, HH - WATER - 8 - (m.drop * s + 45));   // tip height: rod stays above the waves
   const x = cx - ROD.tipX * s, y = tipY - ROD.tipY * s;
   const tr = fromLeft
