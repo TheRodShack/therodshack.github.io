@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600&family=Young+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-/* ---- Shop page: two rods up top (off screen) lower the listings into the water ---- */
+/* ---- Shop page: two rods reach in from off screen and lower the listings ---- */
 
 /* No depth meter on this page, and no left gutter for it */
 #cast, #fx { display: none !important; }
@@ -27,13 +27,13 @@ body.shop .wrap { padding-left: 28px; }
   gap: 96px 40px;
   max-width: 800px;
   margin: 0 auto;
-  padding: 90px 0 48px;
+  padding: 80px 0 48px;
 }
 @media (max-width: 560px) {
   .rods { grid-template-columns: 1fr; max-width: 360px; }
 }
 
-/* The fishing lines are drawn here by the script below, behind the cards */
+/* The rods and fishing lines are drawn here by the script below, behind the cards */
 #lines {
   position: absolute;
   inset: 0;
@@ -42,39 +42,28 @@ body.shop .wrap { padding-left: 28px; }
 }
 #lines .rod-line { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; }
 
-/* Each listing hangs from its hook and sways slightly */
-.rod {
-  position: relative;
-  overflow: visible;
-  transform-origin: 50% -27px; /* the hook's eye, so the line stays put */
-  animation: sway 6s ease-in-out infinite;
-  animation-delay: calc(var(--d, 0) * -1s);
-}
-.rod::before { display: none; } /* old short line, replaced by the real one */
-.rod .ph { overflow: hidden; }
+/* Cards: taller photo area */
+.rod { position: relative; overflow: visible; }
+.rod::before { display: none; } /* old short line from style.css */
+.rod .ph { overflow: hidden; aspect-ratio: 3 / 4; }
+
+/* The hook sits BEHIND the card, so only its top pokes up above the edge,
+   like it's gone through the card. Its shank is at 92.9% of the image width,
+   so margin-left = -(0.929 * width) keeps the shank on the card's center line. */
 .rod .hook {
   position: absolute;
-  top: -32px;
+  top: -40px;               /* how much of the hook pokes up (also POKE in the script) */
   left: 50%;
-  width: 30px;
-  height: 56px;
-  margin-left: -15px;
+  width: 90px;
+  margin-left: -83.6px;
+  height: auto;
+  z-index: -1;
   pointer-events: none;
-  z-index: 2;
+  filter: brightness(1.7) drop-shadow(0 0 1.5px rgba(232, 250, 248, .55));
 }
-.rod .hook * { fill: none; stroke: #dfe8eb; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.rod .hook .ring { stroke: #aebcc1; stroke-width: 2; }
 
 /* Price in the same gold as the buttons */
 .rod .pr span { color: var(--brass); }
-
-@keyframes sway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50%      { transform: rotate(1.2deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rod { animation: none; }
-}
 
 /* Reserve dialog */
 #dp { margin-bottom: 16px; color: #cfeee9; font-size: 1rem; }
@@ -168,12 +157,6 @@ async function loadRods() {
              .map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] || "").trim()])));
 }
 
-const HOOK = `<svg class="hook" viewBox="0 0 30 56" aria-hidden="true">
-  <circle class="ring" cx="10" cy="38" r="6"/>
-  <circle cx="15" cy="5" r="4"/>
-  <path d="M15 9V30C15 42 4 42 4 33L7 30"/>
-</svg>`;
-
 let current = null;
 function render(list) {
   const rank = r => /sold/i.test(r.status) ? 2 : /pending|hold|reserved/i.test(r.status) ? 1 : 0;
@@ -181,8 +164,8 @@ function render(list) {
   document.getElementById("rods").innerHTML = list.map((r, i) => {
     const k = rank(r), gone = k > 0, lbl = k == 2 ? "Sold" : "On hold", img = photoURL(r.photo);
     const specs = [r.length, r.power, r.action].filter(Boolean).join(" · ");
-    return `<article class="rod ${gone ? "gone" : ""}" style="--d:${(i * 1.7) % 6}">
-      ${HOOK}
+    return `<article class="rod ${gone ? "gone" : ""}">
+      <img class="hook" src="hook-clean.png" alt="">
       <div class="ph" data-s="${lbl}">${img ? `<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">` : "Photo coming soon"}</div>
       <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specs)}</div><div class="ds">${esc(r.description)}</div>
       <div class="pr"><span>${esc(money(r.price))}</span>
@@ -199,10 +182,29 @@ function render(list) {
   drawLines();
 }
 
-/* ---- Fishing lines ----
-   One straight line per card, from the top of the water down to that card's hook.
-   The SVG sits behind the cards, so a line for a lower card runs down behind the
-   cards above it and only shows in the gap just above its own hook. */
+/* ---- Rods and fishing lines ----
+   Two rods (one per column) reach in from off screen. From each rod tip a line
+   drops straight down to the first card's hook. Cards lower in a column have their
+   own line from the same tip; it runs down behind the cards above and only shows in
+   the gap just above its own hook. */
+const ROD = { w: 1772, h: 1827, tipX: 1755, tipY: 12, angle: 30 };  // rod.png size + where its tip is
+const TIP_Y = 28;   // how far down from the top of the water the rod tips sit
+const POKE = 40;    // how far the hook pokes up above the card (matches .hook top in CSS)
+
+function rodImage(cx, W) {
+  const fromLeft = cx <= W / 2;
+  const a = ROD.angle * Math.PI / 180;
+  // horizontal distance (per unit of scale) from the tip to the far end of the handle
+  const reach = ROD.tipX * Math.cos(a) + (ROD.h - ROD.tipY) * Math.sin(a);
+  const room = fromLeft ? cx : W - cx;
+  const s = Math.max(0.12, (room + 80) / reach);   // big enough that the handle runs off screen
+  const x = cx - ROD.tipX * s, y = TIP_Y - ROD.tipY * s;
+  const tr = fromLeft
+    ? `rotate(${ROD.angle} ${cx.toFixed(1)} ${TIP_Y})`
+    : `translate(${cx.toFixed(1)} ${TIP_Y}) rotate(${-ROD.angle}) scale(-1 1) translate(${(-cx).toFixed(1)} ${-TIP_Y})`;
+  return `<image href="rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
+}
+
 function drawLines() {
   const main = document.querySelector("main.water"), svg = document.getElementById("lines");
   const grid = document.getElementById("rods"), cards = [...grid.querySelectorAll(".rod")];
@@ -215,11 +217,15 @@ function drawLines() {
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
 
-  svg.innerHTML = cards.map(c => {
-    const x = (ox + c.offsetLeft + c.offsetWidth / 2).toFixed(1);  // hook eye, horizontal
-    const y = (oy + c.offsetTop - 31).toFixed(1);                  // hook eye, top
-    return `<path class="rod-line" d="M${x} 0V${y}"/>`;
-  }).join("");
+  const firstRow = Math.min(...cards.map(c => c.offsetTop));
+  let lines = "", rods = "";
+  cards.forEach(c => {
+    const x = ox + c.offsetLeft + c.offsetWidth / 2;   // center of the card = hook shank
+    const y = oy + c.offsetTop - POKE;                 // top of the hook
+    lines += `<path class="rod-line" d="M${x.toFixed(1)} ${TIP_Y}V${y.toFixed(1)}"/>`;
+    if (c.offsetTop === firstRow) rods += rodImage(x, W);
+  });
+  svg.innerHTML = lines + rods;
 }
 
 let raf;
