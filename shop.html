@@ -49,9 +49,31 @@ body.shop .wrap { padding-left: 28px; }
 body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of the rods */
 
 /* Cards: taller photo area */
-.rod { position: relative; overflow: visible; }
+.rod { position: relative; overflow: visible; cursor: pointer; }
 .rod::before { display: none; } /* old short line from style.css */
-.rod .ph { overflow: hidden; aspect-ratio: 3 / 4; }
+.rod .ph { position: relative; overflow: hidden; aspect-ratio: 3 / 4; }
+.rod:focus-visible { outline: 3px solid var(--brass); outline-offset: 4px; }
+
+/* Sold / on hold: full-color photo with a straight label in the corner */
+body.shop .rod.gone,
+body.shop .rod.gone .ph,
+body.shop .rod.gone .ph img { opacity: 1; filter: none; transform: none; }
+body.shop .rod.gone .ph::before { content: none; }
+body.shop .rod.gone .ph::after {
+  content: attr(data-s);
+  position: absolute;
+  inset: auto auto 12px 12px;
+  width: auto; height: auto;
+  margin: 0;
+  padding: 6px 14px;
+  display: block;
+  transform: none; rotate: none;
+  background: rgba(20, 36, 32, .92);
+  color: var(--brass);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  font: 1rem/1.2 "Young Serif", serif;
+}
 
 /* The hook goes BEHIND the card (only the shank pokes up above the edge), then its
    barb comes back out the FRONT through a little hole. Three pieces:
@@ -91,7 +113,47 @@ body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of t
 }
 
 /* Price in the same gold as the buttons */
-.rod .pr span { color: var(--brass); }
+.rod .pr span, #view .pr span { color: var(--brass); }
+
+/* Listing popup */
+#view {
+  width: min(920px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 8px;
+  background: #1b2e2a;
+  color: #cfeee9;
+  overflow: auto;
+}
+#view::backdrop { background: rgba(5, 18, 16, .78); }
+.v-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.v-stage { position: relative; height: min(70vh, 600px); background: #0f1c19; touch-action: pan-y; }
+.v-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.v-empty { display: grid; place-items: center; height: 100%; }
+.v-nav {
+  position: absolute; top: 50%; translate: 0 -50%;
+  width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, .6); color: #fff; font-size: 1.6rem; cursor: pointer;
+}
+#vprev { left: 10px; }
+#vnext { right: 10px; }
+.v-count { position: absolute; right: 10px; bottom: 10px; padding: 2px 10px; border-radius: 20px; background: rgba(0,0,0,.6); color: #fff; font-size: .85rem; }
+.v-thumbs { display: flex; gap: 8px; padding: 10px; overflow-x: auto; }
+.v-thumbs button { flex: 0 0 60px; height: 60px; padding: 0; border: 2px solid transparent; border-radius: 4px; background: none; cursor: pointer; opacity: .6; }
+.v-thumbs button[aria-current="true"] { border-color: var(--brass); opacity: 1; }
+.v-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v-info { display: flex; flex-direction: column; gap: 12px; padding: 24px; }
+.v-info h3 { margin: 0; padding-right: 36px; color: #fff; font-size: 1.6rem; }
+.v-info p { margin: 0; white-space: pre-line; }
+.v-info .pr { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; font-size: 1.2rem; }
+#vclose { position: absolute; z-index: 2; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 1.3rem; cursor: pointer; }
+[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  .v-grid { grid-template-columns: 1fr; }
+  .v-stage { height: 52vh; }
+}
 
 /* Reserve dialog */
 #dp { margin-bottom: 16px; color: #cfeee9; font-size: 1rem; }
@@ -104,11 +166,11 @@ body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of t
 
 <header class="sky small">
   <nav><div class="wrap">
-    <a class="brand" href="/"><img src="/fishlogo.png" alt="">The Rod Shack</a>
+    <a class="brand" href="/home"><img src="/fishlogo.png" alt="">The Rod Shack</a>
     <ul>
-      <li><a href="/#process">How it's made</a></li>
+      <li><a href="/home#process">How it's made</a></li>
       <li><a href="/shop">Ready-made rods</a></li>
-      <li><a href="/#quote">Get a quote</a></li>
+      <li><a href="/home#quote">Get a quote</a></li>
     </ul>
   </div></nav>
   <div class="wrap hero"><div>
@@ -129,6 +191,29 @@ body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of t
     <div class="rods" id="rods"></div>
   </div></section>
 </main>
+
+<dialog id="view" aria-labelledby="vt">
+  <button type="button" id="vclose" aria-label="Close">&times;</button>
+  <div class="v-grid">
+    <div>
+      <div class="v-stage" id="vstage">
+        <img id="vimg" alt="">
+        <div class="v-empty" id="vempty">Photo coming soon</div>
+        <button type="button" class="v-nav" id="vprev" aria-label="Previous photo">&#8249;</button>
+        <button type="button" class="v-nav" id="vnext" aria-label="Next photo">&#8250;</button>
+        <span class="v-count" id="vcount"></span>
+      </div>
+      <div class="v-thumbs" id="vthumbs"></div>
+    </div>
+    <div class="v-info">
+      <h3 id="vt"></h3>
+      <div id="vspecs"></div>
+      <p id="vdesc"></p>
+      <p id="vdetails"></p>
+      <div class="pr"><span id="vprice"></span><div id="vaction"></div></div>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="dlg">
   <h3 id="dt">Reserve this rod</h3>
@@ -154,6 +239,7 @@ body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of t
 <script src="/app.js"></script>
 <script>
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
 
 function parseCSV(s) {
   const o = []; let r = [], c = "", q = false;
@@ -177,6 +263,15 @@ function photoURL(u) {
 }
 const money = p => { p = (p || "").trim(); return !p ? "" : (/^[$£€]/.test(p) ? p : "$" + p); };
 
+/* Main photo first, then everything in the "images" column.
+   Links there can be separated by new lines, commas, semicolons or spaces. */
+function gallery(r) {
+  const extra = (r.images || "").split(/[\s;|]+|,(?=\s*(?:https?:|\/|$))/);
+  return [...new Set([r.photo, ...extra].map(photoURL).filter(Boolean))];
+}
+const rank = r => /sold/i.test(r.status) ? 2 : /pending|hold|reserved/i.test(r.status) ? 1 : 0;
+const specsOf = r => [r.length, r.power, r.action].filter(Boolean).join(" · ");
+
 async function loadRods() {
   const res = await fetch(CONFIG.SHEET_CSV);
   if (!res.ok) throw new Error("Sheet request failed");
@@ -187,29 +282,91 @@ async function loadRods() {
 }
 
 let current = null;
+function reserve(r) {
+  current = r;
+  $("dt").textContent = "Reserve: " + r.name;
+  $("rn").textContent = "";
+  $("dlg").showModal();
+}
+
 function render(list) {
-  const rank = r => /sold/i.test(r.status) ? 2 : /pending|hold|reserved/i.test(r.status) ? 1 : 0;
   list.sort((a, b) => rank(a) - rank(b));
-  document.getElementById("rods").innerHTML = list.map((r, i) => {
-    const k = rank(r), gone = k > 0, lbl = k == 2 ? "Sold" : "On hold", img = photoURL(r.photo);
-    const specs = [r.length, r.power, r.action].filter(Boolean).join(" · ");
-    return `<article class="rod ${gone ? "gone" : ""}">
+  $("rods").innerHTML = list.map((r, i) => {
+    const k = rank(r), gone = k > 0, lbl = k == 2 ? "Sold" : "On hold", img = gallery(r)[0];
+    return `<article class="rod ${gone ? "gone" : ""}" data-card="${i}" tabindex="0" aria-label="View ${esc(r.name)}">
       <img class="hk back" src="/hook-charcoal.png" alt=""><span class="hole"></span><img class="hk front" src="/hook-charcoal.png" alt="">
       <div class="ph" data-s="${lbl}">${img ? `<img src="${esc(img)}" alt="${esc(r.name)}" loading="lazy">` : "Photo coming soon"}</div>
-      <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specs)}</div><div class="ds">${esc(r.description)}</div>
+      <div class="in"><h3>${esc(r.name)}</h3><div class="sp">${esc(specsOf(r))}</div><div class="ds">${esc(r.description)}</div>
       <div class="pr"><span>${esc(money(r.price))}</span>
-      ${r.link ? `<a class="btn" href="${esc(r.link)}" ${gone ? 'tabindex="-1"' : ""}>Buy now</a>` : `<button class="btn" data-i="${i}" ${gone ? "disabled" : ""}>Reserve</button>`}
+      ${r.link && !gone ? `<a class="btn" href="${esc(r.link)}">Buy now</a>` : `<button class="btn" data-i="${i}" ${gone ? "disabled" : ""}>Reserve</button>`}
       </div></div></article>`;
   }).join("");
-  document.getElementById("status").textContent = list.length ? "" : "Nothing on the rack right now. Check back soon, or get a custom quote.";
-  document.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => {
-    current = list[b.dataset.i];
-    document.getElementById("dt").textContent = "Reserve: " + current.name;
-    document.getElementById("rn").textContent = "";
-    document.getElementById("dlg").showModal();
+  $("status").textContent = list.length ? "" : "Nothing on the rack right now. Check back soon, or get a custom quote.";
+  document.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => reserve(list[b.dataset.i]));
+  document.querySelectorAll("[data-card]").forEach(c => {
+    const open = () => openView(list[c.dataset.card]);
+    c.onclick = e => { if (!e.target.closest("a, button")) open(); };
+    c.onkeydown = e => { if (e.target === c && (e.key == "Enter" || e.key == " ")) { e.preventDefault(); open(); } };
   });
   drawLines();
 }
+
+/* ---- Listing popup with photo carousel ---- */
+let pics = [], at = 0;
+
+function show(n) {
+  const many = pics.length > 1;
+  at = pics.length ? (n + pics.length) % pics.length : 0;
+  $("vimg").hidden = !pics.length;
+  $("vempty").hidden = !!pics.length;
+  if (pics.length) {
+    $("vimg").src = pics[at];
+    $("vimg").alt = $("vt").textContent + ", photo " + (at + 1);
+  }
+  $("vprev").hidden = $("vnext").hidden = $("vcount").hidden = $("vthumbs").hidden = !many;
+  $("vcount").textContent = (at + 1) + " / " + pics.length;
+  [...$("vthumbs").children].forEach((t, i) => t.setAttribute("aria-current", i == at));
+}
+
+function openView(r) {
+  const k = rank(r);
+  pics = gallery(r);
+  $("vt").textContent = r.name;
+  $("vspecs").textContent = specsOf(r);
+  $("vdesc").textContent = r.description || "";
+  $("vdetails").textContent = r.details || "";
+  $("vdetails").hidden = !r.details;
+  $("vprice").textContent = money(r.price);
+  $("vthumbs").innerHTML = pics.map((p, i) =>
+    `<button type="button" aria-label="Photo ${i + 1}"><img src="${esc(p)}" alt=""></button>`).join("");
+  [...$("vthumbs").children].forEach((t, i) => t.onclick = () => show(i));
+
+  const a = $("vaction");
+  a.innerHTML = k ? `<button class="btn" disabled>${k == 2 ? "Sold" : "On hold"}</button>`
+    : r.link ? `<a class="btn" href="${esc(r.link)}">Buy now</a>`
+    : `<button class="btn" type="button">Reserve</button>`;
+  if (!k && !r.link) a.firstElementChild.onclick = () => { $("view").close(); reserve(r); };
+
+  show(0);
+  $("view").showModal();
+}
+
+$("vclose").onclick = () => $("view").close();
+$("vprev").onclick = () => show(at - 1);
+$("vnext").onclick = () => show(at + 1);
+$("view").addEventListener("click", e => { if (e.target === $("view")) $("view").close(); }); // click outside
+$("view").addEventListener("keydown", e => {
+  if (e.key == "ArrowLeft") show(at - 1);
+  if (e.key == "ArrowRight") show(at + 1);
+});
+let startX = null;  // swipe on phones
+$("vstage").addEventListener("touchstart", e => startX = e.touches[0].clientX, { passive: true });
+$("vstage").addEventListener("touchend", e => {
+  if (startX === null) return;
+  const dx = e.changedTouches[0].clientX - startX;
+  if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+  startX = null;
+});
 
 /* ---- Rods and fishing lines ----
    Two rods (one per column) reach in from off screen. From each rod tip a line
@@ -220,6 +377,7 @@ const ROD = { w: 1772, h: 1827, tipX: 1755, tipY: 12 };  // rod.png size + where
 const WATER = 84;   // height of the waves at the bottom of the header (the waterline)
 const MIN_TIP = 100; // keep the rod tips below the nav bar
 const POKE = 44;    // how far the hook shows above the card (matches --poke in the CSS)
+const TEXT_GAP = 36; // space between the header text and the left rod (raise to move it lower)
 
 /* Rotation of the rod, found per screen size. 30 degrees is a gentle slope; wider screens
    need a flatter rod (up to 46) so its handle still runs off screen without dipping into the water. */
@@ -228,31 +386,60 @@ function rodMath(a) {
   return { reach: hx * Math.cos(r) + hy * Math.sin(r), drop: -hx * Math.sin(r) + hy * Math.cos(r) };
 }
 
-function rodImage(cx, W, HH) {
+function rodShape(cx, W, HH) {
   const fromLeft = cx <= W / 2, room = fromLeft ? cx : W - cx;
   const avail = HH - WATER - 8 - MIN_TIP - 45;          // vertical room for the rod to slope down
   let a = 30;
   while (a < 46 && rodMath(a).drop / rodMath(a).reach * (room + 80) > avail) a += 0.5;
   const m = rodMath(a);
   const s = Math.max(0.12, (room + 80) / m.reach);       // big enough that the handle runs off screen
-  const leftDrop = fromLeft ? 40 : 0; // <-- Adjust this number (in pixels) to move the left rod down
-  const tipY = Math.max(MIN_TIP, HH - WATER - 8 - (m.drop * s + 45));   // tip height: rod stays above the waves
+  const height = m.drop * s + 45;
+  const tipY = Math.max(MIN_TIP, HH - WATER - 8 - height);   // tip height: rod stays above the waves
+  return { cx, fromLeft, a, s, height, tipY };
+}
+
+function rodImage({ cx, fromLeft, a, s, tipY }) {
   const x = cx - ROD.tipX * s, y = tipY - ROD.tipY * s;
   const tr = fromLeft
     ? `rotate(${a} ${cx.toFixed(1)} ${tipY.toFixed(1)})`
     : `translate(${cx.toFixed(1)} ${tipY.toFixed(1)}) rotate(${-a}) scale(-1 1) translate(${(-cx).toFixed(1)} ${(-tipY).toFixed(1)})`;
-  return { tipY, img: `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>` };
+  return `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
 }
 
 function drawLines() {
-  const main = document.querySelector("main.water"), svg = document.getElementById("lines");
-  const sky = document.getElementById("rodsky"), header = sky.parentElement;
-  const grid = document.getElementById("rods"), cards = [...grid.querySelectorAll(".rod")];
+  const main = document.querySelector("main.water"), svg = $("lines");
+  const sky = $("rodsky"), header = sky.parentElement;
+  const hero = header.querySelector(".hero");
+  const grid = $("rods"), cards = [...grid.querySelectorAll(".rod")];
   svg.innerHTML = ""; sky.innerHTML = "";
+  header.style.height = hero.style.translate = "";   // start from the header's normal layout
   if (!cards.length) return;
 
-  const mb = main.getBoundingClientRect(), gb = grid.getBoundingClientRect(), hb = header.getBoundingClientRect();
-  const W = mb.width, H = mb.height, HH = hb.height, ox = gb.left - mb.left, oy = gb.top - mb.top;
+  const W = main.getBoundingClientRect().width;
+  const gx = grid.getBoundingClientRect().left - main.getBoundingClientRect().left;
+  const centerX = c => gx + c.offsetLeft + c.offsetWidth / 2;   // center of the card = hook shank
+  const firstRow = Math.min(...cards.map(c => c.offsetTop));
+  let hb = header.getBoundingClientRect();
+  const rodsUp = cards.filter(c => c.offsetTop === firstRow).map(c => rodShape(centerX(c), W, hb.height));
+
+  /* Drop the left rod below the header text, and make the header taller so it still clears the waves.
+     The right rod keeps its original height. */
+  const left = rodsUp.length == 1 ? rodsUp[0] : rodsUp.find(r => r.fromLeft);  // phones have just one rod
+  if (left) {
+    const textBottom = () => header.querySelector(".hero p").getBoundingClientRect().bottom - header.getBoundingClientRect().top;
+    const before = textBottom();
+    left.tipY = Math.max(left.tipY, before + TEXT_GAP);
+    const extra = left.tipY + left.height + 8 + WATER - hb.height;
+    if (extra > 0) {
+      header.style.height = (hb.height + extra) + "px";
+      const shift = textBottom() - before;            // keep the text where it was
+      if (Math.abs(shift) > 1) hero.style.translate = `0 ${-shift}px`;
+      hb = header.getBoundingClientRect();
+    }
+  }
+
+  const mb = main.getBoundingClientRect(), gb = grid.getBoundingClientRect();
+  const H = mb.height, HH = hb.height, oy = gb.top - mb.top;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
@@ -260,39 +447,31 @@ function drawLines() {
   sky.setAttribute("width", W);
   sky.setAttribute("height", HH);
 
-  const firstRow = Math.min(...cards.map(c => c.offsetTop));
-  let lines = "", skyLines = "", rods = "";
-  cards.forEach(c => {
-    const x = ox + c.offsetLeft + c.offsetWidth / 2;   // center of the card = hook shank
-    const y = oy + c.offsetTop - POKE;                 // top of the hook
-    lines += `<path class="rod-line" d="M${x.toFixed(1)} 0V${y.toFixed(1)}"/>`;   // underwater part of the line
-    if (c.offsetTop === firstRow) {                    // one rod + one sky line per column
-      const r = rodImage(x, W, HH);
-      skyLines += `<path class="rod-line" d="M${x.toFixed(1)} ${r.tipY.toFixed(1)}V${HH}"/>`;
-      rods += r.img;
-    }
-  });
-  svg.innerHTML = lines;
-  sky.innerHTML = skyLines + rods;
+  svg.innerHTML = cards.map(c =>      // underwater part of each line, down to the top of its hook
+    `<path class="rod-line" d="M${centerX(c).toFixed(1)} 0V${(oy + c.offsetTop - POKE).toFixed(1)}"/>`).join("");
+  sky.innerHTML = rodsUp.map(r =>
+    `<path class="rod-line" d="M${r.cx.toFixed(1)} ${r.tipY.toFixed(1)}V${HH}"/>`).join("")
+    + rodsUp.map(rodImage).join("");
 }
 
 let raf;
 const redraw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawLines); };
 window.addEventListener("resize", redraw);
 window.addEventListener("load", redraw);
-if (window.ResizeObserver) new ResizeObserver(redraw).observe(document.getElementById("rods"));
+if (document.fonts) document.fonts.ready.then(redraw);
+if (window.ResizeObserver) new ResizeObserver(redraw).observe($("rods"));
 
 loadRods().then(render).catch(() => {
-  document.getElementById("status").textContent = "Couldn't load the rods. Please refresh, or email us.";
+  $("status").textContent = "Couldn't load the rods. Please refresh, or email us.";
 });
 
 /* ---- Reserve form ---- */
-document.getElementById("cx").onclick = () => document.getElementById("dlg").close();
-document.getElementById("rf").addEventListener("submit", async e => {
+$("cx").onclick = () => $("dlg").close();
+$("rf").addEventListener("submit", async e => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
   const ok = await send("Rod reservation: " + current.name, { rod: current.name, price: current.price, ...f });
-  document.getElementById("rn").textContent = ok
+  $("rn").textContent = ok
     ? "Got it. We'll reach out soon to sort out payment and shipping."
     : "Opening your email app. If nothing happens, write to " + CONFIG.EMAIL + ".";
   if (ok) e.target.reset();
