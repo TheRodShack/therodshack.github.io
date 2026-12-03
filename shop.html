@@ -42,6 +42,12 @@ body.shop .wrap { padding-left: 28px; }
 }
 #lines .rod-line { fill: none; stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; }
 
+/* The rods live up in the sky part of the page, above the waterline. This layer is the
+   whole header; the waves sit on top of it, so the lines slip into the water behind them. */
+#rodsky { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#rodsky .rod-line { fill: none; stroke: rgba(82, 65, 58, .6); stroke-width: 1.5; }
+body.shop .sky .hero { z-index: 2; }  /* keep the heading and text in front of the rods */
+
 /* Cards: taller photo area */
 .rod { position: relative; overflow: visible; }
 .rod::before { display: none; } /* old short line from style.css */
@@ -65,13 +71,19 @@ body.shop .wrap { padding-left: 28px; }
   pointer-events: none;
 }
 .rod .hk.back  { z-index: -1; filter: drop-shadow(0 0 1.2px rgba(232, 250, 248, .9)); }
-.rod .hk.front { z-index: 3;  filter: drop-shadow(0 0 1px rgba(232, 250, 248, .9)); clip-path: inset(39.2% 72% 19.7% 0); }
+.rod .hk.front {
+  z-index: 3;
+  top: -62px;                        /* barb tip pokes up a little over the card's top edge */
+  margin-left: -37.6px;              /* sits just left of the shank (shank is at the card's center) */
+  filter: drop-shadow(0 0 1px rgba(232, 250, 248, .9));
+  clip-path: inset(39.2% 72% 25.1% 0);   /* keep only the barb end of the hook */
+}
 .rod .hole {
   position: absolute;
   z-index: 2;
   width: 16px; height: 8px;
-  left: calc(50% - var(--sx) + 6.9px - 8px);
-  top: calc(var(--poke) * -1 + 106.9px - 4px);
+  left: calc(50% - 34px - 8px);      /* 34px left of the card's center */
+  top: 33.7px;                       /* about 38px below the card's top edge */
   border-radius: 50%;
   background: radial-gradient(ellipse at 50% 45%, #000 25%, rgba(0, 0, 0, .6) 60%, transparent 72%);
   pointer-events: none;
@@ -102,6 +114,7 @@ body.shop .wrap { padding-left: 28px; }
     <h1>Ready-made rods.</h1>
     <p>Built, finished and waiting. Each one is a one-off, so when it's gone, it's gone.</p>
   </div></div>
+  <svg id="rodsky" aria-hidden="true"></svg>
   <div class="waves" aria-hidden="true">
     <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="b" d="M0 40Q180 0 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
     <svg viewBox="0 0 2880 80" preserveAspectRatio="none"><path class="f" d="M0 40Q180 80 360 40T720 40T1080 40T1440 40T1800 40T2160 40T2520 40T2880 40V80H0Z"/></svg>
@@ -202,45 +215,63 @@ function render(list) {
    drops straight down to the first card's hook. Cards lower in a column have their
    own line from the same tip; it runs down behind the cards above and only shows in
    the gap just above its own hook. */
-const ROD = { w: 1772, h: 1827, tipX: 1755, tipY: 12, angle: 30 };  // rod.png size + where its tip is
-const TIP_Y = 28;   // how far down from the top of the water the rod tips sit
+const ROD = { w: 1772, h: 1827, tipX: 1755, tipY: 12 };  // rod.png size + where its tip is
+const WATER = 84;   // height of the waves at the bottom of the header (the waterline)
+const MIN_TIP = 100; // keep the rod tips below the nav bar
 const POKE = 44;    // how far the hook shows above the card (matches --poke in the CSS)
 
-function rodImage(cx, W) {
-  const fromLeft = cx <= W / 2;
-  const a = ROD.angle * Math.PI / 180;
-  // horizontal distance (per unit of scale) from the tip to the far end of the handle
-  const reach = ROD.tipX * Math.cos(a) + (ROD.h - ROD.tipY) * Math.sin(a);
-  const room = fromLeft ? cx : W - cx;
-  const s = Math.max(0.12, (room + 80) / reach);   // big enough that the handle runs off screen
-  const x = cx - ROD.tipX * s, y = TIP_Y - ROD.tipY * s;
+/* Rotation of the rod, found per screen size. 30 degrees is a gentle slope; wider screens
+   need a flatter rod (up to 46) so its handle still runs off screen without dipping into the water. */
+function rodMath(a) {
+  const r = a * Math.PI / 180, hx = ROD.tipX, hy = ROD.h - ROD.tipY;   // tip -> handle corner
+  return { reach: hx * Math.cos(r) + hy * Math.sin(r), drop: -hx * Math.sin(r) + hy * Math.cos(r) };
+}
+
+function rodImage(cx, W, HH) {
+  const fromLeft = cx <= W / 2, room = fromLeft ? cx : W - cx;
+  const avail = HH - WATER - 8 - MIN_TIP - 45;          // vertical room for the rod to slope down
+  let a = 30;
+  while (a < 46 && rodMath(a).drop / rodMath(a).reach * (room + 80) > avail) a += 0.5;
+  const m = rodMath(a);
+  const s = Math.max(0.12, (room + 80) / m.reach);       // big enough that the handle runs off screen
+  const tipY = Math.max(MIN_TIP, HH - WATER - 8 - (m.drop * s + 45));   // tip height: rod stays above the waves
+  const x = cx - ROD.tipX * s, y = tipY - ROD.tipY * s;
   const tr = fromLeft
-    ? `rotate(${ROD.angle} ${cx.toFixed(1)} ${TIP_Y})`
-    : `translate(${cx.toFixed(1)} ${TIP_Y}) rotate(${-ROD.angle}) scale(-1 1) translate(${(-cx).toFixed(1)} ${-TIP_Y})`;
-  return `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
+    ? `rotate(${a} ${cx.toFixed(1)} ${tipY.toFixed(1)})`
+    : `translate(${cx.toFixed(1)} ${tipY.toFixed(1)}) rotate(${-a}) scale(-1 1) translate(${(-cx).toFixed(1)} ${(-tipY).toFixed(1)})`;
+  return { tipY, img: `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>` };
 }
 
 function drawLines() {
   const main = document.querySelector("main.water"), svg = document.getElementById("lines");
+  const sky = document.getElementById("rodsky"), header = sky.parentElement;
   const grid = document.getElementById("rods"), cards = [...grid.querySelectorAll(".rod")];
-  svg.innerHTML = "";
+  svg.innerHTML = ""; sky.innerHTML = "";
   if (!cards.length) return;
 
-  const mb = main.getBoundingClientRect(), gb = grid.getBoundingClientRect();
-  const W = mb.width, H = mb.height, ox = gb.left - mb.left, oy = gb.top - mb.top;
+  const mb = main.getBoundingClientRect(), gb = grid.getBoundingClientRect(), hb = header.getBoundingClientRect();
+  const W = mb.width, H = mb.height, HH = hb.height, ox = gb.left - mb.left, oy = gb.top - mb.top;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width", W);
   svg.setAttribute("height", H);
+  sky.setAttribute("viewBox", `0 0 ${W} ${HH}`);
+  sky.setAttribute("width", W);
+  sky.setAttribute("height", HH);
 
   const firstRow = Math.min(...cards.map(c => c.offsetTop));
-  let lines = "", rods = "";
+  let lines = "", skyLines = "", rods = "";
   cards.forEach(c => {
     const x = ox + c.offsetLeft + c.offsetWidth / 2;   // center of the card = hook shank
     const y = oy + c.offsetTop - POKE;                 // top of the hook
-    lines += `<path class="rod-line" d="M${x.toFixed(1)} ${TIP_Y}V${y.toFixed(1)}"/>`;
-    if (c.offsetTop === firstRow) rods += rodImage(x, W);
+    lines += `<path class="rod-line" d="M${x.toFixed(1)} 0V${y.toFixed(1)}"/>`;   // underwater part of the line
+    if (c.offsetTop === firstRow) {                    // one rod + one sky line per column
+      const r = rodImage(x, W, HH);
+      skyLines += `<path class="rod-line" d="M${x.toFixed(1)} ${r.tipY.toFixed(1)}V${HH}"/>`;
+      rods += r.img;
+    }
   });
-  svg.innerHTML = lines + rods;
+  svg.innerHTML = lines;
+  sky.innerHTML = skyLines + rods;
 }
 
 let raf;
