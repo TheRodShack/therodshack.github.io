@@ -403,7 +403,7 @@ function rodImage({ cx, fromLeft, a, s, tipY }) {
   const tr = fromLeft
     ? `rotate(${a} ${cx.toFixed(1)} ${tipY.toFixed(1)})`
     : `translate(${cx.toFixed(1)} ${tipY.toFixed(1)}) rotate(${-a}) scale(-1 1) translate(${(-cx).toFixed(1)} ${(-tipY).toFixed(1)})`;
-  return `<image href="/rod.png" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
+  return `<image href="${fromLeft ? "/rod2.png" : "/rod.png"}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(ROD.w * s).toFixed(1)}" height="${(ROD.h * s).toFixed(1)}" transform="${tr}"/>`;
 }
 
 function drawLines() {
