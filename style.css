@@ -112,3 +112,13 @@ dialog h3{font-size:1.7rem;margin-bottom:.2em;color:#fff}
  .btn.ghost{margin:10px 0 0}
  .hero .btn.dark{margin-right:10px}
 }
+
+/* wide screens: use more of the page */
+@media(min-width:1300px){
+ .wrap{max-width:1440px;padding:0 40px}
+ .hero{gap:80px}
+ .hero h1{font-size:6rem}
+ .hero p{font-size:1.45rem}
+ .hero .seal{max-width:540px}
+ .steps p{max-width:80ch}
+}
