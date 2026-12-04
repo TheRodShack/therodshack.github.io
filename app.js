@@ -22,23 +22,44 @@ async function send(subject, fields) {
   return false;
 }
 
-/* footer year + underwater layer (bubbles and fish, home page only) */
+/* footer year + underwater layer (bubbles and fish on every page with water) */
 (function () {
   const y = document.getElementById("y"); if (y) y.textContent = new Date().getFullYear();
-  if (document.body.dataset.page !== "home") return;
+  const water = document.querySelector(".water");
+  if (!water) return;
 
   const fish = '<svg viewBox="0 0 60 24"><path d="M58 12C46 0 28 0 14 12 28 24 46 24 58 12zM16 12l-14-9v18z"/></svg>';
   let fx = "";
   for (let i = 0; i < 16; i++)
     fx += `<span class="bub" style="--x:${(i * 6.4 + (i % 3) * 3) % 98}%;--s:${6 + (i * 7) % 14}px;--t:${9 + (i * 5) % 9}s;--d:-${(i * 3) % 14}s"></span>`;
-  [[18, 38, 2], [52, 55, 20], [78, 44, 11]].forEach(([top, t, d]) =>
-    fx += fish.replace("<svg", `<svg style="top:${top}%;--t:${t}s;--d:-${d}s"`));
+
+  /* single fish: [height on screen %, width px, seconds to cross, head start s, opacity]
+     closer fish are bigger, faster and a little clearer */
+  [[18, 84, 34, 2, .17], [34, 52, 56, 41, .10], [52, 62, 49, 20, .12],
+   [66, 90, 31, 25, .18], [78, 70, 44, 11, .14]].forEach(([top, w, t, d, o]) =>
+    fx += fish.replace("<svg", `<svg style="top:${top}%;width:${w}px;opacity:${o};--t:${t}s;--d:-${d}s"`));
+
+  /* schools of tiny fish: [height %, seconds per cycle, delay s]
+     each one crosses during the first 40% of its cycle, then stays away for the rest */
+  const spots = [[0, 14], [22, 4], [26, 28], [48, 16], [54, 36], [74, 0], [80, 24], [100, 12], [106, 33]];
+  [[28, 70, 5], [68, 95, 48]].forEach(([top, t, d]) => {
+    fx += `<span class="school" style="top:${top}%;animation:school ${t}s linear ${d}s infinite">` +
+      spots.map(([x, yy], i) => fish.replace("<svg",
+        `<svg style="left:${x}px;top:${yy}px;width:${16 + (i % 3) * 3}px;animation:wiggle ${1.6 + (i % 4) * .3}s ease-in-out infinite alternate"`)).join("") +
+      "</span>";
+  });
+
+  const css = "<style>#fx .school{position:absolute;left:-160px;width:130px;height:50px}" +
+    "#fx .school svg{opacity:.16}" +
+    "@keyframes school{40%,100%{transform:translateX(calc(100vw + 180px))}}" +
+    "@keyframes wiggle{from{translate:-3px -2px}to{translate:3px 2px}}</style>";
+  document.head.insertAdjacentHTML("beforeend", css);
   document.body.insertAdjacentHTML("beforeend", `<div id="fx" aria-hidden="true">${fx}</div>`);
 
   /* fade the bubbles and fish in as you go under */
-  const water = document.querySelector(".water"), fxEl = document.getElementById("fx");
+  const fxEl = document.getElementById("fx");
   function tick() {
-    const surface = water ? water.offsetTop : 0;
+    const surface = water.offsetTop;
     fxEl.style.opacity = Math.min(1, Math.max(0, (scrollY + innerHeight * 0.6 - surface) / 400));
   }
   addEventListener("scroll", tick, { passive: true });
