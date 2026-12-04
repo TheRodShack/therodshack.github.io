@@ -122,3 +122,6 @@ dialog h3{font-size:1.7rem;margin-bottom:.2em;color:#fff}
  .hero .seal{max-width:540px}
  .steps p{max-width:80ch}
 }
+
+/* light rays fade in below the waves instead of starting with a hard edge */
+.water::before{-webkit-mask:linear-gradient(transparent,#000 220px,transparent);mask:linear-gradient(transparent,#000 220px,transparent)}
