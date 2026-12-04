@@ -100,3 +100,15 @@ dialog h3{font-size:1.7rem;margin-bottom:.2em;color:#fff}
 @media(max-width:800px){.hero,.cols{grid-template-columns:1fr}.hero .seal{max-width:260px;justify-self:start;order:-1}nav ul{display:none}
  .steps li{grid-template-columns:54px 1fr}.steps svg{width:50px;height:50px}.water section{padding:70px 0}.sky::before{right:8%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
+/* phone fixes: only apply to narrow screens */
+@media(max-width:600px){
+ nav .wrap{flex-direction:column;justify-content:center;gap:8px;height:auto;padding-top:14px}
+ nav ul{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+ nav a{font-size:1rem}
+ .hero{gap:18px;padding-top:24px}
+ .hero .seal{width:45vw;max-width:180px;justify-self:center;margin-bottom:0}
+ .hero h1{font-size:2.3rem}
+ .hero p{font-size:1.1rem}
+ .btn.ghost{margin:10px 0 0}
+ .hero .btn.dark{margin-right:10px}
+}
