@@ -67,3 +67,14 @@ async function send(subject, fields) {
   addEventListener("load", tick);
   tick();
 })();
+
+/* Contact button at the bottom of every page */
+(function () {
+  const footer = document.querySelector("footer .wrap");
+  if (!footer) return;
+  const a = document.createElement("a");
+  a.className = "btn";
+  a.textContent = "Contact us";
+  a.href = "mailto:" + CONFIG.EMAIL + "?subject=" + encodeURIComponent("Question for The Rod Shack");
+  footer.appendChild(a);
+})();
