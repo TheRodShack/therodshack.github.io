@@ -1,8 +1,7 @@
-/* ===== EDIT THESE THREE LINES ===== */
 const CONFIG = {
-  EMAIL: "therodshackteam@gmail.com",   // where requests land if no form service is set
-  FORM_ENDPOINT: "https://formspree.io/f/xnpvqdag",                // optional: a Formspree URL, e.g. https://formspree.io/f/abcdxyz
-  SHEET_CSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-dYjBb1cArWvWA2FlPKNeZsDjI5ad_WcQqkDpRw-tZBSe_ufdoi2WFsqRnwkD1qqVt4lTjNrpPJOf/pub?gid=0&single=true&output=csv"                     // Google Sheet "Publish to web" CSV link (see README notes)
+  EMAIL: "therodshackteam@gmail.com",   
+  FORM_ENDPOINT: "https://formspree.io/f/xnpvqdag",            
+  SHEET_CSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-dYjBb1cArWvWA2FlPKNeZsDjI5ad_WcQqkDpRw-tZBSe_ufdoi2WFsqRnwkD1qqVt4lTjNrpPJOf/pub?gid=0&single=true&output=csv"         
 };
 
 /* send a form: uses the form service if set, otherwise opens an email */
@@ -68,12 +67,12 @@ async function send(subject, fields) {
   tick();
 })();
 
-/* Contact button at the bottom of every page */
+/* Contact link at the bottom of every page */
 (function () {
   const footer = document.querySelector("footer .wrap");
   if (!footer) return;
   const a = document.createElement("a");
-  a.className = "btn";
+  a.style.textDecoration = "none";  /* plain text, same color and size as the copyright line */
   a.textContent = "Contact us";
   a.href = "mailto:" + CONFIG.EMAIL + "?subject=" + encodeURIComponent("Question for The Rod Shack");
   footer.appendChild(a);
