@@ -61,6 +61,9 @@ async function send(subject, fields) {
   function tick() {
     const surface = water.offsetTop;
     fxEl.style.opacity = Math.min(1, Math.max(0, (scrollY + innerHeight * 0.6 - surface) / 400));
+    /* only show bubbles and fish inside the water: cut them off at the waterline (and at the footer) */
+    const r = water.getBoundingClientRect();
+    fxEl.style.clipPath = `inset(${Math.max(0, r.top)}px 0 ${Math.max(0, innerHeight - r.bottom)}px 0)`;
   }
   addEventListener("scroll", tick, { passive: true });
   addEventListener("resize", tick);
